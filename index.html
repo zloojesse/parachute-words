@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="zh-Hant">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>空降單字</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#071425;color:#effaff;font:600 16px system-ui,sans-serif;display:grid;place-items:center;min-height:100svh;padding:12px}main{width:min(100%,600px)}header{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:0 4px 10px}h1{font-size:clamp(20px,5vw,34px);margin:0}.hud{font-variant-numeric:tabular-nums;color:#a5f9ef;white-space:nowrap}
+.target{display:flex;align-items:center;justify-content:center;gap:10px;margin:0 0 10px;padding:10px 14px;border-radius:16px;background:#10314a;border:1px solid #477388;min-height:58px}.target small{color:#9cc3d3;font-size:14px}.target b{font-size:clamp(24px,7vw,34px);color:#ffd36b;letter-spacing:1px}.target.flash{animation:flash .35s}@keyframes flash{50%{background:#1d6a5c}}
+#field{position:relative;isolation:isolate;height:min(68svh,640px);min-height:300px;overflow:hidden;border:1px solid #477388;border-radius:22px;background:radial-gradient(ellipse at 75% 12%,#33498a,transparent 52%),linear-gradient(#141d45,#19485f 72%,#25696b);touch-action:manipulation}#field:before{content:"";position:absolute;inset:0;background:radial-gradient(circle,#e7ffff 1px,transparent 1.5px) 3px 9px/67px 71px;opacity:.3;pointer-events:none}.skyline{position:absolute;bottom:0;width:100%;height:12%;background:#0a222e;clip-path:polygon(0 60%,8% 60%,8% 32%,19% 32%,19% 70%,29% 70%,29% 43%,40% 43%,40% 15%,48% 15%,48% 65%,65% 65%,65% 38%,82% 38%,82% 75%,90% 75%,90% 53%,100% 53%,100% 100%,0 100%);pointer-events:none}
+.cover{position:absolute;inset:0;display:grid;place-content:center;text-align:center;padding:20px;background:#08182af0;z-index:2;overflow:auto}.cover[hidden]{display:none}h2{font-size:clamp(30px,9vw,56px);margin:0}p{line-height:1.6;margin:12px 0 18px}button{font:inherit;cursor:pointer;touch-action:manipulation}.start{border:0;border-radius:99px;padding:14px 26px;background:#a5f9ef;color:#0c2631;font-weight:850;min-height:48px}
+.levels{display:flex;gap:8px;justify-content:center;margin:0 0 16px;flex-wrap:wrap}.levels button{border:1px solid #477388;background:#0f2b40;color:#cfeff5;border-radius:99px;padding:8px 14px;min-height:40px}.levels button[aria-pressed=true]{background:#ffd36b;color:#1b2a33;border-color:#ffd36b}
+.review{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;max-width:460px;margin:0 auto 18px;font-size:14px}.review span{background:#123a4c;border-radius:8px;padding:4px 8px}.review span.miss{background:#4a2330}
+.bot{position:absolute;width:104px;height:92px;padding:0;background:none;border:none;display:grid;place-items:center;will-change:transform;top:0;left:0;color:inherit}.chute{position:absolute;top:4px;width:66px;height:25px;border-radius:60px 60px 6px 6px;background:repeating-linear-gradient(90deg,#f8c761 0 12px,#ff953f 12px 24px);box-shadow:0 0 15px #ffa95055}.cord{position:absolute;top:26px;width:34px;height:20px;border:solid #c7f3f4;border-width:0 2px;transform:perspective(20px) rotateX(-15deg)}.face{position:absolute;bottom:6px;min-width:84px;max-width:104px;padding:0 6px;height:40px;border:3px solid #a5f9ef;border-radius:10px;background:#143442;color:#fff;font-size:17px;line-height:34px;white-space:nowrap;letter-spacing:.3px}.face:before{content:"● ●";position:absolute;top:-15px;left:50%;transform:translateX(-50%);font-size:9px;color:#9bffea;letter-spacing:4px}
+.bot.wrong .face{border-color:#ff6b7f;background:#4a2330;animation:shake .3s}@keyframes shake{25%{translate:-5px}75%{translate:5px}}
+.pop{position:absolute;color:#a5f9ef;font-size:24px;font-weight:900;pointer-events:none;animation:rise .5s forwards;white-space:nowrap}.pop.bad{color:#ff8b9a}@keyframes rise{to{opacity:0;transform:translateY(-28px)}}button:focus-visible{outline:3px solid white;outline-offset:3px}
+.credit{text-align:center;color:#6f93a3;font-size:12px;margin-top:8px}.credit a{color:#8fc7d6}
+</style>
+<main>
+<header><h1>空降單字</h1><div class="hud"><span id="seconds">30</span> 秒　<span id="score">0</span> 分</div></header>
+<div class="target" id="targetBox" aria-live="polite"><small id="tlabel">找出</small><b id="target">準備好了嗎？</b></div>
+<div id="field" aria-label="遊戲區">
+<div class="skyline"></div>
+<section class="cover" id="cover"><div>
+<h2 id="title">單字空投</h2>
+<p id="summary">上方會出現中文意思，<br>點掉帶著<b>正確英文單字</b>的機器人。<br>答對 +1、點錯 −1，一局 30 秒。</p>
+<div class="review" id="review"></div>
+<div class="levels" id="levels"></div>
+<button id="start" class="start">開始遊戲</button>
+</div></section>
+</div>
+<div class="credit">改編自呂呂的〈<a href="https://luewn.github.io/parachute-bots/">空降機器人</a>〉</div>
+</main>
+<script>
+const LEVELS = {
+  '入門': [['apple','蘋果'],['book','書'],['cat','貓'],['dog','狗'],['egg','蛋'],['fish','魚'],['milk','牛奶'],['bag','包包'],['pen','筆'],['sun','太陽'],['moon','月亮'],['tree','樹'],['car','汽車'],['bus','公車'],['hat','帽子'],['bird','鳥'],['cake','蛋糕'],['door','門'],['rain','雨'],['star','星星'],['red','紅色'],['blue','藍色'],['big','大的'],['run','跑'],['eat','吃']],
+  '國中': [['bridge','橋'],['market','市場'],['doctor','醫生'],['holiday','假期'],['weather','天氣'],['kitchen','廚房'],['library','圖書館'],['island','島嶼'],['mountain','山'],['river','河流'],['busy','忙碌的'],['quiet','安靜的'],['angry','生氣的'],['hungry','餓的'],['travel','旅行'],['borrow','借入'],['answer','回答'],['finish','完成'],['healthy','健康的'],['dangerous','危險的'],['subject','科目'],['museum','博物館'],['dentist','牙醫'],['umbrella','雨傘'],['vegetable','蔬菜']],
+  '進階': [['schedule','行程表'],['customer','顧客'],['receipt','收據'],['appointment','預約'],['invoice','發票'],['budget','預算'],['contract','合約'],['deadline','截止期限'],['meeting','會議'],['profit','利潤'],['salary','薪水'],['employee','員工'],['manager','經理'],['patient','病人'],['clinic','診所'],['efficient','有效率的'],['improve','改善'],['support','支援'],['confirm','確認'],['deliver','交付'],['estimate','估計'],['marathon','馬拉松'],['summit','山頂'],['journey','旅程'],['practice','練習']]
+};
+const roundMs = 30000;
+const $ = s => document.querySelector(s);
+const field = $('#field'), cover = $('#cover'), start = $('#start'), seconds = $('#seconds'), scoreView = $('#score'), targetView = $('#target'), targetBox = $('#targetBox');
+let level = localStorage.getItem('pw-level') || '入門';
+if (!LEVELS[level]) level = '入門';
+let words = LEVELS[level], score = 0, end = 0, spawnAt = 0, running = false, target = null, sinceTarget = 0, hits = [], misses = new Map();
+const bots = new Set();
+
+const levelsBox = $('#levels');
+function drawLevels() {
+  levelsBox.innerHTML = '';
+  for (const name of Object.keys(LEVELS)) {
+    const b = document.createElement('button');
+    b.textContent = name; b.setAttribute('aria-pressed', name === level);
+    b.onclick = () => { level = name; words = LEVELS[name]; localStorage.setItem('pw-level', name); drawLevels(); };
+    levelsBox.append(b);
+  }
+}
+drawLevels();
+
+let voice = null;
+function pickVoice() { const v = speechSynthesis.getVoices(); voice = v.find(x => /^en(-|_)US/i.test(x.lang)) || v.find(x => /^en/i.test(x.lang)) || null; }
+if ('speechSynthesis' in window) { pickVoice(); speechSynthesis.onvoiceschanged = pickVoice; }
+function say(text) {
+  if (!('speechSynthesis' in window)) return;
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(text); u.lang = 'en-US'; u.rate = 0.9; if (voice) u.voice = voice;
+  speechSynthesis.speak(u);
+}
+
+function newTarget() {
+  let next;
+  do { next = words[Math.floor(Math.random() * words.length)]; } while (target && next[0] === target[0] && words.length > 1);
+  target = next; sinceTarget = 0;
+  targetView.textContent = target[1];
+  targetBox.classList.remove('flash'); void targetBox.offsetWidth; targetBox.classList.add('flash');
+}
+function targetOnScreen() { for (const b of bots) if (b.word[0] === target[0]) return true; return false; }
+
+function popAt(bot, text, bad) {
+  const pop = document.createElement('span');
+  pop.className = 'pop' + (bad ? ' bad' : '');
+  pop.textContent = text;
+  pop.style.left = bot.x + 20 + 'px';
+  pop.style.top = Math.max(4, bot.y + 10) + 'px';
+  field.append(pop);
+  setTimeout(() => pop.remove(), 520);
+}
+
+function spawn(now) {
+  let word;
+  const needTarget = !targetOnScreen() && sinceTarget >= 1;
+  if (needTarget || Math.random() < 0.35) { word = target; sinceTarget = 0; }
+  else { do { word = words[Math.floor(Math.random() * words.length)]; } while (word[0] === target[0]); sinceTarget++; }
+  const node = document.createElement('button');
+  node.className = 'bot';
+  node.setAttribute('aria-label', word[0]);
+  node.innerHTML = '<span class="chute"></span><span class="cord"></span><span class="face"></span>';
+  node.querySelector('.face').textContent = word[0];
+  const bot = { node, word, lane: Math.random(), born: now, speed: 0.07 + Math.random() * 0.06, x: 0, y: -90 };
+  node.onclick = () => {
+    if (!running || performance.now() >= end || !bots.has(bot)) return;
+    if (bot.word[0] === target[0]) {
+      bots.delete(bot);
+      scoreView.textContent = ++score;
+      hits.push(target);
+      popAt(bot, '+1 ' + target[1], false);
+      say(target[0]);
+      node.remove();
+      newTarget();
+    } else {
+      bots.delete(bot);
+      score = Math.max(0, score - 1);
+      scoreView.textContent = score;
+      misses.set(target[0], target);
+      popAt(bot, '−1 ' + bot.word[1], true);
+      node.classList.add('wrong');
+      node.disabled = true;
+      setTimeout(() => node.remove(), 320);
+    }
+  };
+  bots.add(bot);
+  field.append(node);
+}
+
+function finish() {
+  running = false;
+  for (const bot of bots) bot.node.remove();
+  bots.clear();
+  $('#title').textContent = score + ' 分';
+  const review = $('#review'); review.innerHTML = '';
+  const seen = new Set();
+  for (const w of hits) { if (seen.has(w[0])) continue; seen.add(w[0]); const s = document.createElement('span'); s.textContent = w[0] + ' ' + w[1]; review.append(s); }
+  let red = 0;
+  for (const w of misses.values()) { if (seen.has(w[0])) continue; red++; const s = document.createElement('span'); s.className = 'miss'; s.textContent = w[0] + ' ' + w[1]; review.append(s); }
+  $('#summary').textContent = '時間到！答對 ' + hits.length + ' 個單字' + (red ? '，紅色是還沒抓到的字。' : '。');
+  $('#tlabel').hidden = true;
+  targetView.textContent = '本局複習';
+  start.textContent = '再玩一次';
+  cover.hidden = false;
+  start.focus();
+}
+
+function tick(now) {
+  const remaining = Math.max(0, end - now);
+  seconds.textContent = Math.ceil(remaining / 1000);
+  if (!remaining) return finish();
+  if (now >= spawnAt) {
+    spawn(now);
+    spawnAt = now + 520 + remaining / 80;
+  }
+  const available = Math.max(0, field.clientWidth - 104);
+  for (const bot of bots) {
+    const age = now - bot.born;
+    bot.y = -90 + age * bot.speed;
+    bot.x = Math.min(available, Math.max(0, bot.lane * available + Math.sin(age / 470) * 14));
+    if (bot.y > field.clientHeight) {
+      bots.delete(bot);
+      bot.node.remove();
+    } else {
+      bot.node.style.transform = 'translate(' + bot.x + 'px,' + bot.y + 'px)';
+    }
+  }
+  requestAnimationFrame(tick);
+}
+
+start.onclick = () => {
+  if (running) return;
+  score = 0; hits = []; misses = new Map(); target = null;
+  scoreView.textContent = score;
+  seconds.textContent = '30';
+  $('#tlabel').hidden = false;
+  newTarget();
+  sinceTarget = 1;
+  spawnAt = performance.now();
+  end = spawnAt + roundMs;
+  running = true;
+  cover.hidden = true;
+  if ('speechSynthesis' in window) speechSynthesis.getVoices();
+  requestAnimationFrame(tick);
+};
+</script>
+</html>
